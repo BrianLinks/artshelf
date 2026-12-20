@@ -1,4 +1,4 @@
-import { formatCents } from "../lib/format";
+import { distinctSwatches, formatCents } from "../lib/format";
 import { href } from "../lib/router";
 import type { Listing } from "../lib/types";
 import { Stars } from "./Stars";
@@ -26,7 +26,7 @@ export function ListingCard({ listing }: { listing: Listing }) {
         <p className="price">From {formatCents(from)}</p>
         <Stars average={listing.rating.average} count={listing.rating.count} />
         <p className="card-links">
-          {listing.asset.palette.map((color) => (
+          {distinctSwatches(listing.asset.palette).map((color) => (
             <a key={color.hex} className="swatch" href={href("/search", { color: color.hex.slice(1) })} title={`Search ${color.hex}`} style={{ background: color.hex }}>
               <span className="visually-hidden">Search {color.hex}</span>
             </a>

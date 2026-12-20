@@ -71,3 +71,31 @@ export function toColorInputValue(hex: string): string {
   if (digits.length === 3) digits = [...digits].map((digit) => digit + digit).join("");
   return `#${digits}`;
 }
+
+/** "character-illustration" becomes "Character illustration". Works for hyphens and underscores. */
+export function humanizeSlug(code: string): string {
+  return humanize(code.replace(/[-_]+/g, " "));
+}
+
+function channels(hex: string): [number, number, number] | null {
+  const match = /^#?([0-9a-f]{6})$/i.exec(hex.trim());
+  if (!match) return null;
+  const value = parseInt(match[1] as string, 16);
+  return [(value >> 16) & 255, (value >> 8) & 255, value & 255];
+}
+
+/**
+ * Drops swatches that look the same as one already kept, so five shades of teal show as one or two dots instead of
+ * five near-identical circles. Keeps the order of the palette (most common first).
+ */
+export function distinctSwatches<T extends { hex: string }>(palette: readonly T[], minDistance = 48, max = 5): T[] {
+  const kept: { color: T; rgb: [number, number, number] }[] = [];
+  for (const color of palette) {
+    const rgb = channels(color.hex);
+    if (!rgb) continue;
+    const similar = kept.some((other) => Math.hypot(rgb[0] - other.rgb[0], rgb[1] - other.rgb[1], rgb[2] - other.rgb[2]) < minDistance);
+    if (!similar) kept.push({ color, rgb });
+    if (kept.length === max) break;
+  }
+  return kept.map((entry) => entry.color);
+}

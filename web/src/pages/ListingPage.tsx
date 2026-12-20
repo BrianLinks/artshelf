@@ -5,7 +5,7 @@ import { ErrorNotice, InfoNotice, Loading } from "../components/Notice";
 import { Stars } from "../components/Stars";
 import { useAction, useAsync } from "../hooks";
 import { ApiError } from "../lib/client";
-import { formatCents, formatDate, humanize } from "../lib/format";
+import { distinctSwatches, formatCents, formatDate, humanize } from "../lib/format";
 import { href } from "../lib/router";
 import type { LicenseDefinition, Listing, Order, Review } from "../lib/types";
 
@@ -42,7 +42,7 @@ export function ListingPage({ id }: { id: string }) {
       <div className="listing-media">
         {item.asset.previewUrl ? <img src={item.asset.previewUrl} alt={item.title} /> : <div className="placeholder big">{item.asset.mime}</div>}
         <p className="card-links">
-          {item.asset.palette.map((color) => (
+          {distinctSwatches(item.asset.palette).map((color) => (
             <a key={color.hex} className="swatch" href={href("/search", { color: color.hex.slice(1) })} style={{ background: color.hex }} title={`Search ${color.hex}`}>
               <span className="visually-hidden">Search {color.hex}</span>
             </a>

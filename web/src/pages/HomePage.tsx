@@ -2,6 +2,7 @@ import { api, loadCategories } from "../api";
 import { ErrorNotice, Loading } from "../components/Notice";
 import { ListingGrid } from "../components/ListingCard";
 import { useAsync } from "../hooks";
+import { humanizeSlug } from "../lib/format";
 import { href } from "../lib/router";
 import type { ArtistProfile, Listing } from "../lib/types";
 
@@ -34,14 +35,9 @@ export function HomePage() {
       <section>
         <h2>Premium Artists</h2>
         {artists.data && artists.data.artists.length === 0 ? <p className="muted">No premium artists yet.</p> : null}
-        <div className="grid small">
+        <div className="grid artists">
           {artists.data?.artists.map((artist) => (
-            <a key={artist.userId} className="card artist" href={href("/search", { artist: artist.userId })}>
-              <div className="card-body">
-                <h3>{artist.displayName}</h3>
-                <p className="muted">Specialty: {artist.specialty}</p>
-              </div>
-            </a>
+            <ArtistCard key={artist.userId} artist={artist} />
           ))}
         </div>
       </section>
@@ -57,5 +53,42 @@ export function HomePage() {
         </p>
       </section>
     </>
+  );
+}
+
+/** An artist's card: a strip of their newest work, then their name, specialty and the start of their bio. */
+function ArtistCard({ artist }: { artist: ArtistProfile }) {
+  const work = useAsync(() => api.get<{ listings: Listing[]; total: number }>("/search", { artist: artist.userId, limit: 3, sort: "newest" }), [artist.userId]);
+  const initials = artist.displayName
+    .split(/\s+/)
+    .map((word) => word.charAt(0))
+    .join("")
+    .slice(0, 2)
+    .toUpperCase();
+  const total = work.data?.total;
+
+  return (
+    <a className="card artist-card" href={href("/search", { artist: artist.userId })}>
+      <div className="artist-thumbs" aria-hidden="true">
+        {work.data?.listings.map((listing) =>
+          listing.asset.previewUrl ? <img key={listing.id} src={listing.asset.previewUrl} alt="" loading="lazy" /> : <span key={listing.id} className="placeholder" />,
+        )}
+      </div>
+      <div className="card-body">
+        <div className="artist-head">
+          <span className="avatar" aria-hidden="true">
+            {initials}
+          </span>
+          <div>
+            <h3>
+              {artist.displayName} {artist.tier === "premium" ? <span className="badge">Premium</span> : null}
+            </h3>
+            <p className="muted">{humanizeSlug(artist.specialty)}</p>
+          </div>
+        </div>
+        <p className="bio">{artist.bio}</p>
+        <p className="muted">{total === undefined ? "\u00a0" : `${total} artwork${total === 1 ? "" : "s"} · View work →`}</p>
+      </div>
+    </a>
   );
 }

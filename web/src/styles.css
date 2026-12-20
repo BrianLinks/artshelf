@@ -144,3 +144,13 @@ a.button, .account a.button, .bar a.button, .notice a.button { color: var(--acce
 a.button.secondary, .account a.button.secondary, .bar a.button.secondary { color: var(--fg); }
 .decision { margin-top: .6rem; }
 .decision input { margin-bottom: .5rem; }
+.grid.artists { grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); }
+.artist-card { display: block; color: var(--fg); text-decoration: none; }
+.artist-card:hover, .artist-card:focus-visible { border-color: var(--link); }
+.artist-thumbs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px; height: 96px; background: var(--panel); }
+.artist-thumbs img, .artist-thumbs .placeholder { width: 100%; height: 100%; object-fit: cover; display: block; }
+.artist-head { display: flex; gap: .7rem; align-items: center; }
+.artist-head h3 { margin: 0; }
+.artist-head p { margin: 0; }
+.avatar { flex: none; width: 2.6rem; height: 2.6rem; border-radius: 50%; background: var(--accent); color: var(--accent-fg); display: grid; place-items: center; font-weight: 700; }
+.bio { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; margin: .6rem 0 .3rem; }

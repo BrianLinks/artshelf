@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
   colorParam,
+  distinctSwatches,
+  humanizeSlug,
   formatCents,
   formatDate,
   humanize,
@@ -99,5 +101,41 @@ describe("toColorInputValue", () => {
   it("falls back for empty or invalid input", () => {
     expect(toColorInputValue("")).toBe("#dc1414");
     expect(toColorInputValue("red")).toBe("#dc1414");
+  });
+});
+
+describe("humanizeSlug", () => {
+  it("turns slugs into readable names", () => {
+    expect(humanizeSlug("character-illustration")).toBe("Character illustration");
+    expect(humanizeSlug("virtual-3d")).toBe("Virtual 3d");
+    expect(humanizeSlug("illustration")).toBe("Illustration");
+    expect(humanizeSlug("non_commercial")).toBe("Non commercial");
+    expect(humanizeSlug("")).toBe("");
+  });
+});
+
+describe("distinctSwatches", () => {
+  const teals = ["#127a6a", "#14a090", "#0f8070", "#14917f", "#10786a"].map((hex, index) => ({ hex, weightBps: 2000 - index }));
+
+  it("collapses near-identical colors", () => {
+    const shown = distinctSwatches(teals);
+    expect(shown.length).toBeGreaterThanOrEqual(1);
+    expect(shown.length).toBeLessThan(teals.length);
+    expect(shown[0]).toEqual(teals[0]);
+  });
+
+  it("keeps clearly different colors, in order, up to five", () => {
+    const palette = ["#dc1414", "#1428dc", "#14c828", "#f0c814", "#a020f0", "#101010", "#f0f0f0"].map((hex) => ({ hex, weightBps: 1 }));
+    expect(distinctSwatches(palette).map((entry) => entry.hex)).toEqual(["#dc1414", "#1428dc", "#14c828", "#f0c814", "#a020f0"]);
+    expect(distinctSwatches(palette, 48, 3)).toHaveLength(3);
+  });
+
+  it("copes with empty and invalid input", () => {
+    expect(distinctSwatches([])).toEqual([]);
+    expect(distinctSwatches([{ hex: "nope" }, { hex: "#ffffff" }]).map((entry) => entry.hex)).toEqual(["#ffffff"]);
+  });
+
+  it("keeps extra fields on the swatches", () => {
+    expect(distinctSwatches([{ hex: "#000000", weightBps: 9 }])[0]?.weightBps).toBe(9);
   });
 });
