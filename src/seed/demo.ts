@@ -12,7 +12,8 @@ import { createListing, publishListing } from "../listings/service.js";
 import { confirmOrder, placeOrder } from "../orders/service.js";
 import { createRequest, submitProposal } from "../requests/service.js";
 import { createReview } from "../reviews/service.js";
-import { generateArtSvg, type Triple } from "./art.js";
+import { generateArtSvg, generateComicSvg, type Triple } from "./art.js";
+import { generateWav, placeholderMp4 } from "./media.js";
 
 export const DEMO_PASSWORD = "demo-password-123";
 const DOMAIN = "demo.artshelf.test";
@@ -45,6 +46,8 @@ interface DemoListing {
   price: number;
   licenses: LicenseType[];
   colors: Triple;
+  /** What kind of file to generate. Images (the default) are PNG artwork. */
+  kind?: "comic" | "audio" | "video";
 }
 
 const LISTINGS: DemoListing[] = [
@@ -60,12 +63,19 @@ const LISTINGS: DemoListing[] = [
   { artist: "yuki", category: "design", title: "Monochrome Poster", description: "A bold typographic poster in black, grey and one red line.", tags: ["poster", "typography"], price: 20_000, licenses: ["non_commercial", "commercial"], colors: ["#111111", "#6b7280", "#dc1414"] },
   { artist: "yuki", category: "design", title: "Pastel Pattern", description: "A repeating pattern in pastel pink and mint.", tags: ["pattern", "pastel"], price: 15_000, licenses: ["non_commercial", "commercial"], colors: ["#fbcfe8", "#a7f3d0", "#fde68a"] },
   { artist: "yuki", category: "design", title: "Deep Space Banner", description: "A wide banner of stars in indigo and gold.", tags: ["space", "banner"], price: 26_000, licenses: ["commercial", "broadcast"], colors: ["#1e1b4b", "#312e81", "#fcd34d"] },
+  // One or more listings in every category, so no category page is empty.
+  { artist: "marco", category: "live2d", title: "Kitsune Rig Preview", description: "Preview sheet of a fox-spirit Live2D model, split into movable layers.", tags: ["live2d", "fox", "rig"], price: 60_000, licenses: ["commercial", "broadcast"], colors: ["#7c2d12", "#f97316", "#fde68a"] },
+  { artist: "yuki", category: "virtual-3d", title: "Low-poly Fox Render", description: "A faceted fox, rendered for a mobile game.", tags: ["3d", "low-poly", "fox"], price: 45_000, licenses: ["non_commercial", "commercial"], colors: ["#1e3a8a", "#38bdf8", "#f8fafc"] },
+  { artist: "sam", category: "webtoon-comic", title: "Moonlit Commute, Chapter 1", description: "Three panels of a night bus ride, ready for vertical scroll.", tags: ["webtoon", "night", "chapter-1"], price: 25_000, licenses: ["non_commercial", "commercial"], colors: ["#1e1b4b", "#6d28d9", "#fcd34d"], kind: "comic" },
+  { artist: "lena", category: "sound", title: "Rainy Window Loop", description: "A short synthesized melody made for looping. Download it to listen.", tags: ["ambient", "loop", "rain"], price: 8_000, licenses: ["non_commercial", "commercial"], colors: ["#1e3a8a", "#0ea5e9", "#e0f2fe"], kind: "audio" },
+  { artist: "marco", category: "video", title: "Title Card Animation (demo file)", description: "A placeholder file that shows how a video listing looks. It contains no footage.", tags: ["video", "title-card", "demo"], price: 30_000, licenses: ["commercial", "broadcast"], colors: ["#111827", "#374151", "#f9fafb"], kind: "video" },
 ];
 
 export interface SeedSummary {
   created: boolean;
   password: string;
   accounts: { email: string; role: Role }[];
+  /** Listings created by this call (all of them on a first run, only the missing ones on a top-up). */
   listings: number;
   orders: number;
   reviews: number;
@@ -83,15 +93,51 @@ async function pngFor(svg: string): Promise<Buffer> {
  * Fills an empty database with demo accounts, artwork, sales, reviews and a commission request. Does nothing if the
  * demo accounts already exist, so it is safe to run twice. All artwork is generated, and every account uses `password`.
  */
+async function fileFor(item: DemoListing, index: number): Promise<{ data: Buffer; filename: string }> {
+  if (item.kind === "audio") return { data: generateWav(1000 + index), filename: `${item.title}.wav` };
+  if (item.kind === "video") return { data: placeholderMp4(), filename: `${item.title}.mp4` };
+  const svg = item.kind === "comic" ? generateComicSvg(1000 + index, item.colors) : generateArtSvg(1000 + index, item.colors);
+  return { data: await pngFor(svg), filename: `${item.title}.png` };
+}
+
+type SeedConfig = Pick<Config, "BCRYPT_ROUNDS" | "ESCROW_HOLD_DAYS" | "MAX_UPLOAD_MB" | "USER_QUOTA_MB">;
+
+/** Uploads the demo file, creates the listing and publishes it. Returns the listing id. */
+async function addListing(db: Db, storage: LocalStorage, config: SeedConfig, ownerId: number, item: DemoListing, index: number): Promise<number> {
+  const { data, filename } = await fileFor(item, index);
+  const asset = await uploadAsset({ db, storage, config }, { ownerId, categorySlug: item.category, filename, data });
+  const listing = createListing(db, ownerId, {
+    assetId: asset.id,
+    title: item.title,
+    description: item.description,
+    basePriceCents: item.price,
+    licenses: item.licenses,
+    tags: item.tags,
+  });
+  publishListing(db, ownerId, listing.id);
+  return listing.id;
+}
+
 export async function seedDemoData(
   db: Db,
   storage: LocalStorage,
-  config: Pick<Config, "BCRYPT_ROUNDS" | "ESCROW_HOLD_DAYS" | "MAX_UPLOAD_MB" | "USER_QUOTA_MB">,
+  config: SeedConfig,
   password: string = DEMO_PASSWORD,
 ): Promise<SeedSummary> {
   const accounts = PEOPLE.map((person) => ({ email: email(person.key), role: person.role }));
   const summary: SeedSummary = { created: false, password, accounts, listings: 0, orders: 0, reviews: 0, requests: 0 };
-  if (findCredentialsByEmail(db, email(PEOPLE[0]?.key ?? "lena"))) return summary;
+  if (findCredentialsByEmail(db, email(PEOPLE[0]?.key ?? "lena"))) {
+    // Demo accounts already exist: add only the demo listings that are missing (for example ones added in a newer version).
+    const have = new Set((db.prepare("SELECT title FROM listings").all() as { title: string }[]).map((row) => row.title));
+    for (const [index, item] of LISTINGS.entries()) {
+      if (have.has(item.title)) continue;
+      const owner = findCredentialsByEmail(db, email(item.artist));
+      if (!owner) continue;
+      await addListing(db, storage, config, owner.user.id, item, index);
+      summary.listings += 1;
+    }
+    return summary;
+  }
 
   const hash = await hashPassword(password, config.BCRYPT_ROUNDS);
   const ids = new Map<string, number>();
@@ -112,21 +158,7 @@ export async function seedDemoData(
 
   const listingIds = new Map<string, number>();
   for (const [index, item] of LISTINGS.entries()) {
-    const data = await pngFor(generateArtSvg(1000 + index, item.colors));
-    const asset = await uploadAsset(
-      { db, storage, config },
-      { ownerId: id(item.artist), categorySlug: item.category, filename: `${item.title}.png`, data },
-    );
-    const listing = createListing(db, id(item.artist), {
-      assetId: asset.id,
-      title: item.title,
-      description: item.description,
-      basePriceCents: item.price,
-      licenses: item.licenses,
-      tags: item.tags,
-    });
-    publishListing(db, id(item.artist), listing.id);
-    listingIds.set(item.title, listing.id);
+    listingIds.set(item.title, await addListing(db, storage, config, id(item.artist), item, index));
     summary.listings += 1;
   }
   const listingId = (title: string): number => {

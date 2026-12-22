@@ -7,6 +7,7 @@ import {
   formatDate,
   humanize,
   isHexColor,
+  mediaLabel,
   normalizeColor,
   parseDollarsToCents,
   starParts,
@@ -137,5 +138,19 @@ describe("distinctSwatches", () => {
 
   it("keeps extra fields on the swatches", () => {
     expect(distinctSwatches([{ hex: "#000000", weightBps: 9 }])[0]?.weightBps).toBe(9);
+  });
+});
+
+describe("mediaLabel", () => {
+  it.each([
+    ["audio/wav", "\u266a Audio file"],
+    ["audio/mpeg", "\u266a Audio file"],
+    ["video/mp4", "\u25b6 Video file"],
+    ["application/zip", "Archive"],
+    ["application/pdf", "PDF document"],
+    ["image/png", "Image"],
+    ["application/x-unknown", "application/x-unknown"],
+  ])("labels %s", (mime, label) => {
+    expect(mediaLabel(mime)).toBe(label);
   });
 });

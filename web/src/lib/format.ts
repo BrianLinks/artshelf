@@ -99,3 +99,13 @@ export function distinctSwatches<T extends { hex: string }>(palette: readonly T[
   }
   return kept.map((entry) => entry.color);
 }
+
+/** A short, friendly name for a file type, shown where there is no picture to preview. */
+export function mediaLabel(mime: string): string {
+  if (mime.startsWith("audio/")) return "\u266a Audio file";
+  if (mime.startsWith("video/")) return "\u25b6 Video file";
+  if (mime === "application/zip") return "Archive";
+  if (mime === "application/pdf") return "PDF document";
+  if (mime.startsWith("image/")) return "Image";
+  return mime;
+}

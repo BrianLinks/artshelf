@@ -49,3 +49,37 @@ export function generateArtSvg(seed: number, colors: Triple): string {
     `</svg>`,
   ].join("");
 }
+
+/** A three-panel comic page (two panels above, one wide panel below) in the given colors, with bold borders. */
+export function generateComicSvg(seed: number, colors: Triple): string {
+  for (const color of colors) {
+    if (!HEX.test(color)) throw new RangeError(`Not a #rrggbb color: ${color}`);
+  }
+  const random = seededRandom(seed);
+  const panels = [
+    { x: 20, y: 20, w: 370, h: 270 },
+    { x: 410, y: 20, w: 370, h: 270 },
+    { x: 20, y: 310, w: 760, h: 270 },
+  ];
+  const pick = (): string => colors[Math.floor(random() * colors.length)] as string;
+  const parts: string[] = [`<svg xmlns="http://www.w3.org/2000/svg" width="800" height="600" viewBox="0 0 800 600">`, `<rect width="800" height="600" fill="#fafafa"/>`];
+
+  panels.forEach((panel, index) => {
+    const angle = Math.floor(random() * 360);
+    parts.push(
+      `<defs><linearGradient id="g${index}" gradientTransform="rotate(${angle} .5 .5)"><stop offset="0" stop-color="${colors[0]}"/><stop offset="1" stop-color="${colors[1]}"/></linearGradient>` +
+        `<clipPath id="c${index}"><rect x="${panel.x}" y="${panel.y}" width="${panel.w}" height="${panel.h}"/></clipPath></defs>`,
+    );
+    parts.push(`<g clip-path="url(#c${index})"><rect x="${panel.x}" y="${panel.y}" width="${panel.w}" height="${panel.h}" fill="url(#g${index})"/>`);
+    for (let i = 0; i < 6; i++) {
+      const radius = 18 + random() * 70;
+      parts.push(`<circle cx="${n(panel.x + random() * panel.w)}" cy="${n(panel.y + random() * panel.h)}" r="${n(radius)}" fill="${pick()}" fill-opacity="${n(0.35 + random() * 0.5)}"/>`);
+    }
+    const x = panel.x + random() * (panel.w - 120);
+    const y = panel.y + random() * (panel.h - 120);
+    parts.push(`<polygon points="${n(x)},${n(y + 100)} ${n(x + 50)},${n(y)} ${n(x + 100)},${n(y + 100)}" fill="${colors[2]}" fill-opacity="0.85"/></g>`);
+    parts.push(`<rect x="${panel.x}" y="${panel.y}" width="${panel.w}" height="${panel.h}" fill="none" stroke="#111111" stroke-width="6"/>`);
+  });
+  parts.push(`</svg>`);
+  return parts.join("");
+}

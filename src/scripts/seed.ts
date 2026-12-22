@@ -15,7 +15,7 @@ migrate(db);
 const summary = await seedDemoData(db, new LocalStorage(config.UPLOAD_DIR), config, process.env.DEMO_PASSWORD ?? DEMO_PASSWORD);
 
 if (!summary.created) {
-  console.log("Demo data is already present; nothing was changed.");
+  console.log(summary.listings > 0 ? `Demo accounts already exist. Added ${summary.listings} missing demo listing(s).` : "Demo data is already present; nothing was changed.");
 } else {
   console.log(`Created ${summary.listings} listings, ${summary.orders} orders, ${summary.reviews} reviews and ${summary.requests} request.`);
   console.log(`\nSign in with any of these (password: ${summary.password}):`);

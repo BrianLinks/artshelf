@@ -4,7 +4,7 @@ import { ErrorNotice, InfoNotice, Loading } from "../components/Notice";
 import { ListingGrid } from "../components/ListingCard";
 import { navigate, useAsync } from "../hooks";
 import { humanize, normalizeColor, toColorInputValue } from "../lib/format";
-import { hrefWithParams } from "../lib/router";
+import { href, hrefWithParams } from "../lib/router";
 import { LICENSE_TYPES, SORTS, pageCount, stateFromQuery, stateToQuery, toApiParams, type SearchState } from "../lib/searchState";
 import type { Listing } from "../lib/types";
 
@@ -42,11 +42,37 @@ export function SearchPage({ query }: { query: URLSearchParams }) {
           <p className="muted" aria-live="polite">
             {results.data.total} result{results.data.total === 1 ? "" : "s"}
           </p>
-          <ListingGrid listings={results.data.listings} />
+          {results.data.total === 0 ? <EmptyResults state={state} categories={categories.data ?? []} /> : <ListingGrid listings={results.data.listings} />}
           <Pager page={state.page} total={results.data.total} onPage={(page) => goto({ ...state, page })} />
         </>
       ) : null}
     </>
+  );
+}
+
+/** What to show when nothing matches. An empty category gets a way forward instead of a bare "Nothing found". */
+function EmptyResults({ state, categories }: { state: SearchState; categories: { slug: string; name: string }[] }) {
+  const category = categories.find((entry) => entry.slug === state.category);
+  const hasFilters =
+    state.q !== "" || state.color !== "" || state.license !== "" || state.minPrice !== "" || state.maxPrice !== "" || state.tag !== "" || state.artist !== null || state.similarTo !== null;
+  if (category && !hasFilters) {
+    return (
+      <section className="panel">
+        <h2>No {category.name} artwork yet</h2>
+        <p>
+          Nobody has listed anything in this category. You can <a href={href("/requests/new", { category: category.slug })}>post a request</a> and let artists bid on it, or{" "}
+          <a href={href("/search")}>browse everything</a>. Artists can add work from their dashboard.
+        </p>
+      </section>
+    );
+  }
+  return (
+    <section className="panel">
+      <h2>No results</h2>
+      <p>
+        Try fewer words or filters, or <a href={href("/search")}>clear everything</a>.
+      </p>
+    </section>
   );
 }
 
