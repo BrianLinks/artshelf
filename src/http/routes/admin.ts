@@ -1,6 +1,7 @@
 import { Router } from "express";
 import { z } from "zod";
 import { recordAudit } from "../../auth/audit.js";
+import { issuePasswordReset } from "../../auth/resets.js";
 import { ROLES } from "../../auth/roles.js";
 import { verifyLedger } from "../../ledger/ledger.js";
 import { deleteUserSessions } from "../../auth/sessions.js";
@@ -76,6 +77,14 @@ export function adminRouter(db: Db): Router {
       return user;
     })();
     res.json({ user: updated });
+  });
+
+  /** The admin hands the one-time link to the person (in person, by chat). There is no email in this offline app. */
+  router.post("/users/:id/password-reset", (req, res) => {
+    const actor = currentUser(req);
+    const { id } = parse(idParams, req.params);
+    const reset = issuePasswordReset(db, actor.id, id);
+    res.status(201).json({ token: reset.token, expiresAt: reset.expiresAt, resetPath: `/reset?token=${reset.token}` });
   });
 
   router.patch("/artists/:userId/tier", (req, res) => {

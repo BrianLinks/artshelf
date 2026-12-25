@@ -38,6 +38,7 @@ export interface Client {
   get<T>(path: string, query?: Query): Promise<T>;
   post<T>(path: string, body?: unknown): Promise<T>;
   put<T>(path: string, body?: unknown): Promise<T>;
+  patch<T>(path: string, body?: unknown): Promise<T>;
   del<T>(path: string): Promise<T>;
 }
 
@@ -74,6 +75,7 @@ export function createClient(fetchFn: FetchFn, base = "/api"): Client {
     get: (path, query) => request("GET", path, query),
     post: (path, body) => request("POST", path, undefined, body),
     put: (path, body) => request("PUT", path, undefined, body),
+    patch: (path, body) => request("PATCH", path, undefined, body),
     del: (path) => request("DELETE", path),
   };
 }

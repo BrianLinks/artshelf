@@ -6,15 +6,17 @@ import { RequireLogin } from "../components/RequireLogin";
 import { useAction, useAsync } from "../hooks";
 import { formatCents, formatDate, humanize } from "../lib/format";
 import { href } from "../lib/router";
-import type { BoardRequest, MyProfile, Order, ReviewReport, TakedownNotice } from "../lib/types";
+import type { AdminUser, BoardRequest, MyProfile, Order, ReviewReport, Role, TakedownNotice } from "../lib/types";
 
-type Tab = "artists" | "disputes" | "reviews" | "copyright";
+type Tab = "artists" | "disputes" | "reviews" | "copyright" | "users";
 const TABS: { id: Tab; label: string }[] = [
   { id: "artists", label: "Artist approvals" },
   { id: "disputes", label: "Disputes" },
   { id: "reviews", label: "Review reports" },
   { id: "copyright", label: "Copyright notices" },
+  { id: "users", label: "Users" },
 ];
+const ROLES: Role[] = ["client", "artist", "moderator", "admin"];
 
 export function StaffPage() {
   return (
@@ -31,7 +33,9 @@ function StaffGate() {
 }
 
 function Console() {
+  const { user } = useAuth();
   const [tab, setTab] = useState<Tab>("artists");
+  const tabs = TABS.filter((entry) => entry.id !== "users" || user?.role === "admin");
   return (
     <>
       <h1>Staff console</h1>
@@ -39,7 +43,7 @@ function Console() {
         Support tickets are in the <a href={href("/support")}>support queue</a>.
       </p>
       <div className="tabs" role="tablist">
-        {TABS.map((entry) => (
+        {tabs.map((entry) => (
           <button key={entry.id} type="button" role="tab" aria-selected={tab === entry.id} onClick={() => setTab(entry.id)}>
             {entry.label}
           </button>
@@ -49,6 +53,7 @@ function Console() {
       {tab === "disputes" ? <Disputes /> : null}
       {tab === "reviews" ? <ReviewReports /> : null}
       {tab === "copyright" ? <CopyrightNotices /> : null}
+      {tab === "users" && user?.role === "admin" ? <Users /> : null}
     </>
   );
 }
@@ -269,6 +274,95 @@ function CopyrightNotices() {
           ) : null}
         </section>
       ))}
+    </section>
+  );
+}
+
+function Users() {
+  const { user: me } = useAuth();
+  const users = useAsync(() => api.get<{ users: AdminUser[] }>("/admin/users"), []);
+  return (
+    <section>
+      {users.loading ? <Loading /> : <ErrorNotice error={users.error} />}
+      {users.data?.users.map((person) => (
+        <UserRow key={person.id} person={person} isSelf={person.id === me?.id} onChanged={users.reload} />
+      ))}
+    </section>
+  );
+}
+
+function UserRow({ person, isSelf, onChanged }: { person: AdminUser; isSelf: boolean; onChanged: () => void }) {
+  const [role, setRole] = useState<Role>(person.role);
+  const [tier, setTier] = useState("standard");
+  const [link, setLink] = useState<{ url: string; expiresAt: string } | null>(null);
+  const changes = useAction(onChanged);
+  const resets = useAction(() => undefined);
+  const disabled = person.disabledAt !== null;
+
+  const createLink = (): void => {
+    void resets.run(async () => {
+      const made = await api.post<{ resetPath: string; expiresAt: string }>(`/admin/users/${person.id}/password-reset`);
+      setLink({ url: `${window.location.origin}/#${made.resetPath}`, expiresAt: made.expiresAt });
+    });
+  };
+
+  return (
+    <section className="panel">
+      <h3>
+        {person.displayName} <span className="badge">{humanize(person.role)}</span> {disabled ? <span className="status refunded">Disabled</span> : null}
+      </h3>
+      <p className="muted">
+        {person.email} · joined {formatDate(person.createdAt)}
+        {isSelf ? " · this is you" : ""}
+      </p>
+      <ErrorNotice error={changes.error ?? resets.error} />
+      <div className="inline-form">
+        <label>
+          Role
+          <select value={role} disabled={isSelf} onChange={(event) => setRole(event.target.value as Role)}>
+            {ROLES.map((entry) => (
+              <option key={entry} value={entry}>
+                {humanize(entry)}
+              </option>
+            ))}
+          </select>
+        </label>
+        <button type="button" className="secondary" disabled={isSelf || role === person.role || changes.busy} onClick={() => void changes.run(() => api.patch(`/admin/users/${person.id}/role`, { role }))}>
+          Save role
+        </button>
+        {person.role === "artist" ? (
+          <>
+            <label>
+              Artist tier
+              <select value={tier} onChange={(event) => setTier(event.target.value)}>
+                <option value="standard">Standard (15% commission)</option>
+                <option value="premium">Premium (10% commission)</option>
+              </select>
+            </label>
+            <button type="button" className="secondary" disabled={changes.busy} onClick={() => void changes.run(() => api.patch(`/admin/artists/${person.id}/tier`, { tier }))}>
+              Save tier
+            </button>
+          </>
+        ) : null}
+      </div>
+      <p className="actions">
+        {isSelf ? null : (
+          <button type="button" className="secondary" disabled={changes.busy} onClick={() => void changes.run(() => api.post(`/admin/users/${person.id}/${disabled ? "enable" : "disable"}`))}>
+            {disabled ? "Enable account" : "Disable account"}
+          </button>
+        )}
+        <button type="button" className="secondary" disabled={resets.busy} onClick={createLink}>
+          Create password reset link
+        </button>
+      </p>
+      {link ? (
+        <div className="decision">
+          <InfoNotice>
+            Give this link to {person.displayName} privately. It works once and expires {formatDate(link.expiresAt)} at {new Date(link.expiresAt).toISOString().slice(11, 16)} UTC. It will not be shown again.
+          </InfoNotice>
+          <input readOnly value={link.url} aria-label="Password reset link" onFocus={(event) => event.target.select()} />
+        </div>
+      ) : null}
     </section>
   );
 }

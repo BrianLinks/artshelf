@@ -19,6 +19,7 @@ export const ROUTES = [
   { name: "search", pattern: "/search" },
   { name: "listing", pattern: "/listings/:id" },
   { name: "login", pattern: "/login" },
+  { name: "reset", pattern: "/reset" },
   { name: "register", pattern: "/register" },
   { name: "wallet", pattern: "/wallet" },
   { name: "orders", pattern: "/orders" },

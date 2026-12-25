@@ -29,6 +29,7 @@ export function parse<T extends ZodTypeAny>(schema: T, data: unknown): z.infer<T
 
 const DOMAIN_STATUS: Record<string, number> = {
   not_found: 404,
+  invalid_reset_token: 400,
   unknown_category: 400,
   empty_file: 400,
   too_large: 413,

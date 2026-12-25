@@ -37,9 +37,11 @@ describe("createClient", () => {
     const client = createClient(fn);
     await client.post("/orders", { listingId: 1, license: "commercial" });
     await client.put("/reviews/1", { rating: 4 });
+    await client.patch("/admin/users/2/role", { role: "moderator" });
     expect(calls[0]?.init).toMatchObject({ method: "POST", body: '{"listingId":1,"license":"commercial"}' });
     expect(calls[0]?.init?.headers?.["Content-Type"]).toBe("application/json");
     expect(calls[1]?.init).toMatchObject({ method: "PUT", body: '{"rating":4}' });
+    expect(calls[2]?.init).toMatchObject({ method: "PATCH", body: '{"role":"moderator"}' });
   });
 
   it("returns undefined for an empty response", async () => {

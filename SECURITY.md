@@ -35,6 +35,7 @@ Please do not open a public issue. Email the maintainer (see the GitHub profile 
 - The web app is served with a content security policy (own scripts, styles and images only; no framing), and uses no `dangerouslySetInnerHTML`: all user text is rendered as text. It keeps no tokens in browser storage; the session cookie is `HttpOnly`.
 - API responses are `no-store`; the app shell is served uncached.
 - The demo seed creates accounts with a known password, so it refuses to run when `NODE_ENV=production`. Never seed a database that holds real users.
+- Password resets are issued by an admin, work once, expire after an hour, are stored only as a hash, end all of the person's sessions, and are rate limited; invalid, used and expired links give one identical answer, and a weak password is rejected without using up the link.
 - No secrets are committed. Configuration comes from the environment and is validated at startup.
 
 ## Known limitations
@@ -44,4 +45,4 @@ Please do not open a public issue. Email the maintainer (see the GitHub profile 
 - Zip, PDF, audio and video files are checked by signature only, not parsed. Treat them as untrusted downloads; they are served as attachments.
 - Registration returns 409 for an existing email, which reveals that the email is registered.
 - Rate limiting is in-process and per IP. Behind a reverse proxy, configure Express `trust proxy` before relying on it.
-- There is no password reset, email verification, or multi-factor authentication yet.
+- There is no email verification or multi-factor authentication yet. Password resets go through an administrator.

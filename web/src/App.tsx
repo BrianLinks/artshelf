@@ -4,7 +4,7 @@ import { Header } from "./components/Header";
 import { useLocation } from "./hooks";
 import { href, matchRoute } from "./lib/router";
 import { ArtistPage } from "./pages/ArtistPage";
-import { LoginPage, RegisterPage } from "./pages/AuthPages";
+import { LoginPage, RegisterPage, ResetPage } from "./pages/AuthPages";
 import { HelpArticlePage, HelpPage } from "./pages/HelpPages";
 import { HomePage } from "./pages/HomePage";
 import { ListingPage } from "./pages/ListingPage";
@@ -29,6 +29,8 @@ function Page({ path, query }: { path: string; query: URLSearchParams }) {
       return <LoginPage query={query} />;
     case "register":
       return <RegisterPage />;
+    case "reset":
+      return <ResetPage query={query} />;
     case "wallet":
       return <WalletPage />;
     case "orders":

@@ -1,4 +1,5 @@
 import { api, loadCategories } from "../api";
+import { MediaTile } from "../components/MediaTile";
 import { ErrorNotice, Loading } from "../components/Notice";
 import { ListingGrid } from "../components/ListingCard";
 import { useAsync } from "../hooks";
@@ -58,7 +59,7 @@ export function HomePage() {
 
 /** An artist's card: a strip of their newest work, then their name, specialty and the start of their bio. */
 function ArtistCard({ artist }: { artist: ArtistProfile }) {
-  const work = useAsync(() => api.get<{ listings: Listing[]; total: number }>("/search", { artist: artist.userId, limit: 3, sort: "newest" }), [artist.userId]);
+  const work = useAsync(() => api.get<{ listings: Listing[]; total: number }>("/search", { artist: artist.userId, limit: 8, sort: "newest" }), [artist.userId]);
   const initials = artist.displayName
     .split(/\s+/)
     .map((word) => word.charAt(0))
@@ -66,12 +67,16 @@ function ArtistCard({ artist }: { artist: ArtistProfile }) {
     .slice(0, 2)
     .toUpperCase();
   const total = work.data?.total;
+  // Only listings with a real picture go in the strip, so a sound or video upload never leaves a blank slot.
+  const previews = (work.data?.listings ?? []).filter((listing) => listing.asset.previewUrl !== null).slice(0, 3);
 
   return (
     <a className="card artist-card" href={href("/search", { artist: artist.userId })}>
-      <div className="artist-thumbs" aria-hidden="true">
-        {work.data?.listings.map((listing) =>
-          listing.asset.previewUrl ? <img key={listing.id} src={listing.asset.previewUrl} alt="" loading="lazy" /> : <span key={listing.id} className="placeholder" />,
+      <div className="artist-thumbs" aria-hidden="true" style={{ gridTemplateColumns: `repeat(${Math.max(1, previews.length)}, 1fr)` }}>
+        {previews.length > 0 ? (
+          previews.map((listing) => <img key={listing.id} src={listing.asset.previewUrl ?? ""} alt="" loading="lazy" />)
+        ) : (
+          <MediaTile mime="" title={artist.displayName} size="mini" />
         )}
       </div>
       <div className="card-body">

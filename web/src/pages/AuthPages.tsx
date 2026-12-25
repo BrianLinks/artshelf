@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from "react";
+import { api } from "../api";
 import { useAuth } from "../auth";
 import { ErrorNotice } from "../components/Notice";
 import { navigate } from "../hooks";
@@ -49,6 +50,70 @@ export function LoginPage({ query }: { query: URLSearchParams }) {
       <p className="muted">
         New here? <a href={href("/register")}>Create an account</a>
       </p>
+      <p className="muted">Forgot your password? Ask an administrator for a one-time reset link.</p>
+    </form>
+  );
+}
+
+export function ResetPage({ query }: { query: URLSearchParams }) {
+  const token = query.get("token") ?? "";
+  const [password, setPassword] = useState("");
+  const [confirm, setConfirm] = useState("");
+  const [error, setError] = useState<unknown>(undefined);
+  const [done, setDone] = useState(false);
+  const [busy, setBusy] = useState(false);
+
+  const submit = async (event: FormEvent): Promise<void> => {
+    event.preventDefault();
+    if (password !== confirm) {
+      setError(new Error("The two passwords do not match."));
+      return;
+    }
+    setBusy(true);
+    setError(undefined);
+    try {
+      await api.post("/auth/reset-password", { token, password });
+      setDone(true);
+    } catch (failure) {
+      setError(failure);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  if (done) {
+    return (
+      <section className="panel narrow">
+        <h1>Password changed</h1>
+        <p>
+          You can now <a href={href("/login")}>log in</a> with your new password. You were signed out everywhere else.
+        </p>
+      </section>
+    );
+  }
+  if (token === "") {
+    return (
+      <section className="panel narrow">
+        <h1>Reset your password</h1>
+        <ErrorNotice error={new Error("This link is missing its code. Ask an administrator for a new reset link.")} />
+      </section>
+    );
+  }
+  return (
+    <form className="panel narrow" onSubmit={(event) => void submit(event)}>
+      <h1>Choose a new password</h1>
+      <ErrorNotice error={error} />
+      <label>
+        New password (at least 12 characters)
+        <input type="password" value={password} minLength={12} autoComplete="new-password" required onChange={(event) => setPassword(event.target.value)} />
+      </label>
+      <label>
+        Repeat it
+        <input type="password" value={confirm} minLength={12} autoComplete="new-password" required onChange={(event) => setConfirm(event.target.value)} />
+      </label>
+      <button type="submit" disabled={busy}>
+        Change password
+      </button>
     </form>
   );
 }

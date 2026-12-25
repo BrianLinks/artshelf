@@ -109,3 +109,22 @@ export function mediaLabel(mime: string): string {
   if (mime.startsWith("image/")) return "Image";
   return mime;
 }
+
+export type MediaKind = "image" | "audio" | "video" | "archive" | "document" | "file";
+
+/** What sort of file a MIME type is, so listings without a picture can show a matching illustration. */
+export function mediaKind(mime: string): MediaKind {
+  if (mime.startsWith("image/")) return "image";
+  if (mime.startsWith("audio/")) return "audio";
+  if (mime.startsWith("video/")) return "video";
+  if (mime === "application/zip") return "archive";
+  if (mime === "application/pdf") return "document";
+  return "file";
+}
+
+/** A stable hue from 0 to 359 for a piece of text, so each untitled-picture tile keeps its own color. */
+export function tileHue(text: string): number {
+  let hash = 5381;
+  for (let i = 0; i < text.length; i++) hash = (hash * 33 + text.charCodeAt(i)) >>> 0;
+  return hash % 360;
+}

@@ -8,6 +8,10 @@ Sign in with `POST /api/auth/login` (or `register`). The server sets an `HttpOnl
 
 Roles: `client`, `artist`, `moderator`, `admin`. Anyone may register as a client or an artist; moderators and admins are created by an administrator. A role check that fails returns `403`; a missing session returns `401`. Resources that belong to someone else usually answer `404`, so ids do not leak.
 
+## Password reset
+
+There is no email in this offline app, so an administrator hands out reset links. An admin calls `POST /api/admin/users/:id/password-reset`, which returns `{ token, expiresAt, resetPath }`; give the link `/#/reset?token=...` to the person privately. They open it and choose a new password (`POST /api/auth/reset-password` with `{ token, password }`). A link works once and expires after one hour, issuing a new link cancels earlier ones, and using it ends all of that person's sessions. Invalid, used and expired links all answer `400 invalid_reset_token`. The staff console's Users tab (admins only) has a button for this, and also changes roles, artist tiers and disables accounts.
+
 ## Errors
 
 Every failure has the same shape:
@@ -20,7 +24,7 @@ Every failure has the same shape:
 
 | Status | Meaning | Example codes |
 |---|---|---|
-| 400 | The request is malformed or breaks a rule | `validation_error`, `unknown_category`, `invalid_asset`, `price_exceeds_budget`, `no_palette`, `license_not_offered` |
+| 400 | The request is malformed or breaks a rule | `validation_error`, `invalid_reset_token`, `unknown_category`, `invalid_asset`, `price_exceeds_budget`, `no_palette`, `license_not_offered` |
 | 401 | Not signed in | `unauthenticated`, `invalid_credentials` |
 | 402 | Wallet balance too low | `insufficient_funds` |
 | 403 | Signed in but not allowed | `forbidden`, `cross_origin` |
@@ -57,4 +61,4 @@ Upload with `POST /api/assets?category=<slug>&filename=<name>` and a raw `applic
 
 ## Staff endpoints
 
-Moderators and admins use `/api/moderation/...` (approve or reject artist profiles, list disputed orders and requests, resolve disputes, handle review reports, decide copyright notices, remove listings), `/api/support/queue`, and admins also use `/api/admin/...` (users, roles, artist tiers, ledger verification). The web app's staff console (`#/staff`) covers artist approvals, disputes, review reports and copyright notices, and the support page has the ticket queue. Listing removal and user administration (roles, tiers, disabling accounts) are API-only.
+Moderators and admins use `/api/moderation/...` (approve or reject artist profiles, list disputed orders and requests, resolve disputes, handle review reports, decide copyright notices, remove listings), `/api/support/queue`, and admins also use `/api/admin/...` (users, roles, artist tiers, ledger verification). The web app's staff console (`#/staff`) covers artist approvals, disputes, review reports and copyright notices, and the support page has the ticket queue. Listing removal is API-only.

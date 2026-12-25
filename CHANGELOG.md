@@ -4,6 +4,13 @@ All notable changes to this project are documented here. The format follows Keep
 
 ## [Unreleased]
 
+## [1.2.0]
+
+### Added
+- Password reset: an admin creates a one-time, one-hour link for someone who lost their password; the person chooses a new one at `#/reset`. Links are stored hashed, single-use, rate limited, and end all of the person's sessions; every issue and use is audited.
+- Admin user management in the staff console (Users tab): change roles, set artist tiers, disable or enable accounts, and create reset links.
+- `patch` on the web API client.
+
 ## [1.1.0]
 
 ### Added

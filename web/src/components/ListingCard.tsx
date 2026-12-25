@@ -1,4 +1,5 @@
-import { distinctSwatches, formatCents, mediaLabel } from "../lib/format";
+import { distinctSwatches, formatCents } from "../lib/format";
+import { MediaTile } from "./MediaTile";
 import { href } from "../lib/router";
 import type { Listing } from "../lib/types";
 import { Stars } from "./Stars";
@@ -12,7 +13,7 @@ export function ListingCard({ listing }: { listing: Listing }) {
         {listing.asset.previewUrl ? (
           <img src={listing.asset.previewUrl} alt={listing.title} loading="lazy" width={320} height={240} />
         ) : (
-          <span className="placeholder">{mediaLabel(listing.asset.mime)}</span>
+          <MediaTile mime={listing.asset.mime} title={listing.title} />
         )}
       </a>
       <div className="card-body">

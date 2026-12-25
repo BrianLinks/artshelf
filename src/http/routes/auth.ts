@@ -3,6 +3,7 @@ import rateLimit from "express-rate-limit";
 import { z } from "zod";
 import { recordAudit } from "../../auth/audit.js";
 import { hashPassword, makeDummyHash, passwordSchema, verifyPassword } from "../../auth/password.js";
+import { completePasswordReset } from "../../auth/resets.js";
 import { SELF_REGISTERABLE_ROLES } from "../../auth/roles.js";
 import { createSession, deleteSession } from "../../auth/sessions.js";
 import { createUser, EmailTakenError, findCredentialsByEmail } from "../../auth/users.js";
@@ -19,6 +20,11 @@ const registerSchema = z.object({
   password: passwordSchema,
   displayName: z.string().trim().min(1).max(80),
   role: z.enum(SELF_REGISTERABLE_ROLES).default("client"),
+});
+
+const resetSchema = z.object({
+  token: z.string().min(20).max(200),
+  password: passwordSchema,
 });
 
 const loginSchema = z.object({
@@ -76,6 +82,13 @@ export function authRouter(db: Db, config: Config): Router {
     setSessionCookie(res, session.token, config.SESSION_TTL_HOURS, secure);
     recordAudit(db, { actorUserId: found.user.id, action: "auth.login" });
     res.json({ user: found.user });
+  });
+
+  /** Validation comes first, so a rejected (for example too weak) password does not use up the one-time link. */
+  router.post("/reset-password", limiter, async (req, res) => {
+    const { token, password } = parse(resetSchema, req.body);
+    await completePasswordReset(db, token, password, config.BCRYPT_ROUNDS);
+    res.json({ ok: true });
   });
 
   router.post("/logout", (req, res) => {

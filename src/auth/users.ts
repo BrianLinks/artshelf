@@ -85,3 +85,7 @@ export function setDisabled(db: Db, id: number, disabled: boolean): User | undef
   db.prepare("UPDATE users SET disabled_at = ? WHERE id = ?").run(disabled ? new Date().toISOString() : null, id);
   return findById(db, id);
 }
+
+export function setPasswordHash(db: Db, id: number, passwordHash: string): void {
+  db.prepare("UPDATE users SET password_hash = ? WHERE id = ?").run(passwordHash, id);
+}

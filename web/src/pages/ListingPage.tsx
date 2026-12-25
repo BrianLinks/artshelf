@@ -5,7 +5,8 @@ import { ErrorNotice, InfoNotice, Loading } from "../components/Notice";
 import { Stars } from "../components/Stars";
 import { useAction, useAsync } from "../hooks";
 import { ApiError } from "../lib/client";
-import { distinctSwatches, formatCents, formatDate, humanize, mediaLabel } from "../lib/format";
+import { distinctSwatches, formatCents, formatDate, humanize } from "../lib/format";
+import { MediaTile } from "../components/MediaTile";
 import { href } from "../lib/router";
 import type { LicenseDefinition, Listing, Order, Review } from "../lib/types";
 
@@ -40,7 +41,7 @@ export function ListingPage({ id }: { id: string }) {
   return (
     <article className="listing">
       <div className="listing-media">
-        {item.asset.previewUrl ? <img src={item.asset.previewUrl} alt={item.title} /> : <div className="placeholder big">{mediaLabel(item.asset.mime)}</div>}
+        {item.asset.previewUrl ? <img src={item.asset.previewUrl} alt={item.title} /> : <MediaTile mime={item.asset.mime} title={item.title} size="large" />}
         <p className="card-links">
           {distinctSwatches(item.asset.palette).map((color) => (
             <a key={color.hex} className="swatch" href={href("/search", { color: color.hex.slice(1) })} style={{ background: color.hex }} title={`Search ${color.hex}`}>

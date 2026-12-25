@@ -7,7 +7,9 @@ import {
   formatDate,
   humanize,
   isHexColor,
+  mediaKind,
   mediaLabel,
+  tileHue,
   normalizeColor,
   parseDollarsToCents,
   starParts,
@@ -152,5 +154,38 @@ describe("mediaLabel", () => {
     ["application/x-unknown", "application/x-unknown"],
   ])("labels %s", (mime, label) => {
     expect(mediaLabel(mime)).toBe(label);
+  });
+});
+
+describe("mediaKind", () => {
+  it.each([
+    ["image/png", "image"],
+    ["image/webp", "image"],
+    ["audio/wav", "audio"],
+    ["audio/mpeg", "audio"],
+    ["video/mp4", "video"],
+    ["application/zip", "archive"],
+    ["application/pdf", "document"],
+    ["application/x-unknown", "file"],
+    ["", "file"],
+  ])("classifies %j as %s", (mime, kind) => {
+    expect(mediaKind(mime)).toBe(kind);
+  });
+});
+
+describe("tileHue", () => {
+  it("is stable and within the color wheel", () => {
+    expect(tileHue("Rainy Window Loop")).toBe(tileHue("Rainy Window Loop"));
+    for (const text of ["", "a", "Title Card Animation (demo file)", "日本語", "x".repeat(500)]) {
+      const hue = tileHue(text);
+      expect(Number.isInteger(hue)).toBe(true);
+      expect(hue).toBeGreaterThanOrEqual(0);
+      expect(hue).toBeLessThan(360);
+    }
+  });
+
+  it("gives different titles different colors", () => {
+    const hues = new Set(["Rainy Window Loop", "Title Card Animation", "Kitsune Rig", "Moonlit Commute", "Monochrome Poster", "Pastel Pattern"].map(tileHue));
+    expect(hues.size).toBeGreaterThanOrEqual(5);
   });
 });
